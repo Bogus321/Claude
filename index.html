@@ -1,141 +1,1364 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StereoStack | Home Audio Equipment Logger &amp; Pairing Advisor</title>
-  <link rel="stylesheet" href="style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HiFi Rack | Audio Gear Inventory &amp; Pairing Analyzer (POC)</title>
+<style>
+:root {
+  --bg: #0f1115;
+  --bg-elev: #171a21;
+  --bg-elev-2: #1f232c;
+  --bg-elev-3: #282d38;
+  --border: #2a2f3a;
+  --text: #eef0f4;
+  --text-muted: #9aa1b1;
+  --accent: #e8a33d;
+  --accent-soft: rgba(232, 163, 61, 0.15);
+  --good: #4caf7d;
+  --good-soft: rgba(76, 175, 125, 0.15);
+  --caution: #e0b04a;
+  --caution-soft: rgba(224, 176, 74, 0.15);
+  --bad: #e05a5a;
+  --bad-soft: rgba(224, 90, 90, 0.15);
+  --info: #5a9fe0;
+  --info-soft: rgba(90, 159, 224, 0.15);
+  --radius: 12px;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-head: 'Space Grotesk', 'Inter', sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body), sans-serif;
+  line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--font-head), sans-serif; margin: 0; }
+.container { max-width: 1140px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(15, 17, 21, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1140px; margin: 0 auto; padding: 1rem 1.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.15rem; }
+.brand-mark { font-size: 1.4rem; }
+.tabs { display: flex; gap: 0.25rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem; }
+.tab-btn { border: none; background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.88rem; padding: 0.5rem 1rem; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s; }
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { background: var(--accent); color: #1a1400; }
+.topbar-actions { display: flex; gap: 0.5rem; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: fadeIn .18s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity:1; transform:none; } }
+
+.panel-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.panel-header h1 { font-size: 1.6rem; }
+.subtitle { color: var(--text-muted); margin: 0.3rem 0 0; font-size: 0.93rem; }
+.panel-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+.btn { font-family: inherit; font-weight: 600; font-size: 0.88rem; padding: 0.6rem 1.1rem; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: transform .1s, background .15s, border-color .15s; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: #1a1400; }
+.btn-primary:hover { background: #f0ae4c; }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: transparent; color: var(--bad); border-color: var(--border); }
+.btn-danger:hover { border-color: var(--bad); }
+.btn-small { padding: 0.38rem 0.75rem; font-size: 0.78rem; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+select, input, textarea {
+  font-family: inherit; background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 0.55rem 0.7rem; font-size: 0.9rem; width: 100%;
+}
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.select-input { width: auto; }
+label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); display:block; margin-bottom: 0.35rem; }
+
+.empty-state { text-align: center; padding: 3.5rem 1rem; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); }
+.empty-icon { font-size: 2.3rem; display: block; margin-bottom: 0.6rem; }
+.empty-state h3 { color: var(--text); margin-bottom: 0.35rem; }
+.empty-state .btn { margin-top: 1rem; }
+
+/* Inventory */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+.gear-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.gear-card-head { display: flex; align-items: flex-start; gap: 0.6rem; }
+.gear-icon { font-size: 1.5rem; line-height: 1; }
+.gear-title { flex: 1; min-width: 0; }
+.gear-title h3 { font-size: 1rem; word-break: break-word; }
+.gear-brand { color: var(--text-muted); font-size: 0.8rem; }
+.category-badge { background: var(--accent-soft); color: var(--accent); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 0.22rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+.gear-specs { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--text-muted); }
+.gear-specs .spec strong { color: var(--text); font-weight: 600; }
+.spec--muted { font-style: italic; }
+.gear-meta { font-size: 0.78rem; color: var(--text-muted); display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.gear-notes { font-size: 0.82rem; color: var(--text-muted); background: var(--bg-elev-2); padding: 0.5rem 0.6rem; border-radius: 8px; margin: 0; }
+.gear-card-actions { display: flex; gap: 0.5rem; margin-top: auto; padding-top: 0.2rem; }
+
+/* Modal */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: flex-start; justify-content: center; padding: 3rem 1rem; z-index: 50; overflow-y: auto; }
+.modal-backdrop[hidden] { display: none; }
+.modal { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); max-width: 640px; width: 100%; padding: 1.5rem; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; line-height: 1; }
+.modal-close:hover { color: var(--text); }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.9rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.form-group--full { grid-column: 1 / -1; }
+.form-section { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+.form-section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); font-weight: 700; margin-bottom: 0.75rem; display: block; }
+.form-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem; }
+
+.chip-select { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip { background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 999px; padding: 0.32rem 0.75rem; font-size: 0.78rem; cursor: pointer; transition: all .15s; }
+.chip:hover { border-color: var(--accent); }
+.chip--selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* Pairing */
+.picker-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1.5rem; }
+.checkbox-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.gear-checkbox { display: flex; align-items: center; gap: 0.45rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 999px; padding: 0.4rem 0.9rem 0.4rem 0.6rem; cursor: pointer; font-size: 0.85rem; transition: border-color .15s; }
+.gear-checkbox:hover { border-color: var(--accent); }
+.gear-checkbox input { width: auto; margin: 0; }
+.gear-checkbox.checked { border-color: var(--accent); background: var(--accent-soft); }
+
+.result-card { background: var(--bg-elev); border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: var(--radius); padding: 1.1rem; margin-bottom: 1rem; }
+.result-card.verdict--great, .result-card.verdict--good { border-left-color: var(--good); }
+.result-card.verdict--caution { border-left-color: var(--caution); }
+.result-card.verdict--incompatible { border-left-color: var(--bad); }
+.result-card.verdict--info { border-left-color: var(--info); }
+.result-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+.result-head .link-title { flex: 1; font-weight: 600; font-size: 0.98rem; display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; }
+.arrow { color: var(--text-muted); }
+.verdict-badge { text-align: right; min-width: 130px; }
+.verdict-badge span { font-size: 0.8rem; font-weight: 700; }
+.verdict-badge--great span, .verdict-badge--good span { color: var(--good); }
+.verdict-badge--caution span { color: var(--caution); }
+.verdict-badge--incompatible span { color: var(--bad); }
+.score-bar { height: 6px; background: var(--bg-elev-2); border-radius: 999px; overflow: hidden; margin-top: 0.3rem; }
+.score-bar-fill { height: 100%; }
+.verdict-badge--great .score-bar-fill, .verdict-badge--good .score-bar-fill { background: var(--good); }
+.verdict-badge--caution .score-bar-fill { background: var(--caution); }
+.verdict-badge--incompatible .score-bar-fill { background: var(--bad); }
+
+.reasons-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.reasons-list li { font-size: 0.86rem; padding: 0.5rem 0.7rem; border-radius: 8px; line-height: 1.45; }
+.reason-ok { background: var(--good-soft); color: #cdeedb; }
+.reason-bad { background: var(--bad-soft); color: #f3d2d2; }
+.reason-neutral { background: var(--bg-elev-2); color: var(--text-muted); }
+.reason-info { background: var(--info-soft); color: #cfe4f7; }
+
+.unrelated-block { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; color: var(--text-muted); font-size: 0.85rem; }
+.unrelated-block summary { cursor: pointer; font-weight: 600; }
+.unrelated-list { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+
+/* Chains */
+.chain-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; margin-bottom: 1rem; }
+.chain-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.chain-card h3 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+.chain-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0; }
+.chain-path .node-chip { background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.7rem; color: var(--text); }
+.chain-card-actions { display: flex; gap: 0.5rem; }
+.chain-analysis { margin-top: 1rem; border-top: 1px dashed var(--border); padding-top: 1rem; }
+
+.builder-panel { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; }
+.builder-panel h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+.node-list { display: flex; flex-direction: column; gap: 0; margin: 1.25rem 0; }
+.node-item { display: flex; align-items: center; gap: 0.75rem; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; }
+.node-item .gear-icon { font-size: 1.3rem; }
+.node-item .node-name { flex: 1; font-weight: 600; font-size: 0.9rem; }
+.node-item .node-cat { font-size: 0.72rem; color: var(--text-muted); }
+.node-actions { display: flex; gap: 0.3rem; }
+.node-actions button { background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; padding: 0.2rem 0.5rem; cursor: pointer; font-size: 0.8rem; }
+.node-actions button:hover { border-color: var(--accent); color: var(--accent); }
+.link-editor { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 1.5rem; font-size: 0.82rem; color: var(--text-muted); flex-wrap: wrap; }
+.link-editor .link-line { flex: 0 0 24px; text-align: center; color: var(--border); font-size: 1.1rem; }
+.link-editor select { max-width: 220px; }
+.link-editor-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.link-editor-field label { margin: 0; }
+.add-node-row { display: flex; gap: 0.6rem; align-items: flex-end; }
+.add-node-row .form-group { flex: 1; }
+
+.dac-summary { background: var(--info-soft); border: 1px solid rgba(90,159,224,0.4); border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.dac-summary h4 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--info); margin-bottom: 0.6rem; }
+.dac-summary ul { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
+.dac-summary li { margin-bottom: 0.4rem; }
+
+.footer { text-align: center; color: var(--text-muted); font-size: 0.78rem; padding: 2rem 1rem; border-top: 1px solid var(--border); }
+.muted { color: var(--text-muted); }
+.warning-banner { background: var(--caution-soft); color: #f4dfa8; border: 1px solid rgba(224,176,74,0.4); border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.82rem; margin-bottom: 0.75rem; }
+
+@media (max-width: 640px) {
+  .topbar-inner { flex-direction: column; align-items: stretch; }
+  .tabs { justify-content: center; }
+  .panel-header { flex-direction: column; align-items: flex-start; }
+  .link-editor { padding-left: 0.5rem; }
+}
+</style>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-mark">&#127925;</span>
-        <span class="brand-name">StereoStack</span>
-      </div>
-      <nav class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="inventory" role="tab" aria-selected="true">My Gear</button>
-        <button class="tab-btn" data-tab="add" role="tab" aria-selected="false">Add Gear</button>
-        <button class="tab-btn" data-tab="pairings" role="tab" aria-selected="false">Pairing Finder</button>
-      </nav>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-mark">&#127911;</span><span>HiFi Rack</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="inventory">Inventory</button>
+      <button class="tab-btn" data-tab="pairing">Pairing Analysis</button>
+      <button class="tab-btn" data-tab="chains">Signal Chains</button>
+    </nav>
+    <div class="topbar-actions">
+      <button id="exportJsonBtn" class="btn btn-ghost btn-small">Export JSON</button>
+      <button id="exportCsvBtn" class="btn btn-ghost btn-small">Export CSV</button>
+      <button id="importBtn" class="btn btn-ghost btn-small">Import JSON</button>
+      <input type="file" id="importFile" accept="application/json" hidden />
     </div>
-  </header>
+  </div>
+</header>
 
-  <main class="container">
+<main class="container">
 
-    <!-- INVENTORY TAB -->
-    <section id="tab-inventory" class="tab-panel active">
-      <div class="panel-header">
-        <div>
-          <h1>My Gear</h1>
-          <p class="subtitle">Everything in your stereo rack, logged in one place.</p>
-        </div>
-        <div class="panel-actions">
-          <select id="filterCategory" class="select-input">
-            <option value="all">All Categories</option>
+  <!-- INVENTORY -->
+  <section id="tab-inventory" class="tab-panel active">
+    <div class="panel-header">
+      <div>
+        <h1>My Gear</h1>
+        <p class="subtitle">Everything in your rack, logged in one place. Data is saved in this browser (localStorage) and survives restarts.</p>
+      </div>
+      <div class="panel-actions">
+        <select id="filterCategory" class="select-input"><option value="all">All Categories</option></select>
+        <button class="btn btn-primary" id="addGearBtn">+ Add Gear</button>
+      </div>
+    </div>
+    <div id="inventoryEmpty" class="empty-state" hidden>
+      <span class="empty-icon">&#128266;</span>
+      <h3>No gear logged yet</h3>
+      <p>Add your first piece of equipment to get started.</p>
+      <button class="btn btn-primary" id="emptyAddBtn">Add Gear</button>
+    </div>
+    <div id="inventoryGrid" class="card-grid"></div>
+  </section>
+
+  <!-- PAIRING ANALYSIS -->
+  <section id="tab-pairing" class="tab-panel">
+    <div class="panel-header">
+      <div>
+        <h1>Pairing Analysis</h1>
+        <p class="subtitle">Select two or more components. HiFi Rack figures out which ones plausibly connect and scores each relationship.</p>
+      </div>
+    </div>
+    <div id="pairingEmpty" class="empty-state">
+      <span class="empty-icon">&#128268;</span>
+      <h3>Add at least two items first</h3>
+      <p>Log your gear in the Inventory tab, then come back here.</p>
+    </div>
+    <div id="pairingBody" hidden>
+      <div id="pairingChecklist" class="checkbox-list"></div>
+      <button id="analyzeBtn" class="btn btn-primary" style="margin-bottom:1.5rem;">Analyze Selected</button>
+      <div id="pairingResults"></div>
+    </div>
+  </section>
+
+  <!-- SIGNAL CHAINS -->
+  <section id="tab-chains" class="tab-panel">
+    <div class="panel-header">
+      <div>
+        <h1>Signal Chains</h1>
+        <p class="subtitle">Build a full source &rarr; amp &rarr; speaker path and validate it end to end.</p>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="newChainBtn">+ New Chain</button>
+      </div>
+    </div>
+
+    <div id="chainBuilder" class="builder-panel" hidden></div>
+
+    <div id="chainsEmpty" class="empty-state" hidden>
+      <span class="empty-icon">&#128279;</span>
+      <h3>No chains yet</h3>
+      <p>Build a chain to validate a full signal path end to end.</p>
+    </div>
+    <div id="chainList"></div>
+  </section>
+
+</main>
+
+<!-- Add/Edit Gear Modal -->
+<div id="gearModalBackdrop" class="modal-backdrop" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="gearModalTitle">Add Gear</h2>
+      <button class="modal-close" id="gearModalClose">&times;</button>
+    </div>
+    <form id="gearForm">
+      <input type="hidden" id="itemId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="category">Category</label>
+          <select id="category" required>
+            <option value="">Select&hellip;</option>
           </select>
-          <button id="exportBtn" class="btn btn-ghost">Export</button>
-          <button id="importBtn" class="btn btn-ghost">Import</button>
-          <input type="file" id="importFile" accept="application/json" hidden />
         </div>
-      </div>
-      <div id="inventoryEmpty" class="empty-state" hidden>
-        <span class="empty-icon">&#128266;</span>
-        <h3>No gear logged yet</h3>
-        <p>Add your first piece of equipment to get started.</p>
-        <button class="btn btn-primary" data-goto="add">Add Gear</button>
-      </div>
-      <div id="inventoryGrid" class="card-grid"></div>
-    </section>
-
-    <!-- ADD / EDIT TAB -->
-    <section id="tab-add" class="tab-panel">
-      <div class="panel-header">
-        <div>
-          <h1 id="formTitle">Add Gear</h1>
-          <p class="subtitle">Log the specs that matter for compatibility matching.</p>
-        </div>
+        <div class="form-group"><label for="brand">Brand</label><input type="text" id="brand" placeholder="e.g. Technics" /></div>
+        <div class="form-group"><label for="model">Model</label><input type="text" id="model" placeholder="e.g. SU-G700M2" required /></div>
       </div>
 
-      <form id="gearForm" class="gear-form">
-        <input type="hidden" id="itemId" />
+      <div id="dynamicFields"></div>
 
-        <div class="form-section">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="name">Name</label>
-              <input type="text" id="name" placeholder="e.g. Klipsch RP-600M II" required />
-            </div>
-            <div class="form-group">
-              <label for="brand">Brand</label>
-              <input type="text" id="brand" placeholder="e.g. Klipsch" />
-            </div>
-            <div class="form-group">
-              <label for="category">Category</label>
-              <select id="category" required>
-                <option value="">Select a category&hellip;</option>
-                <option value="speaker">Speakers</option>
-                <option value="amplifier">Amplifier / Receiver / Preamp</option>
-                <option value="source">Source (Turntable / CD / Streamer / Tape / Tuner)</option>
-                <option value="dac">DAC</option>
-                <option value="headphones">Headphones</option>
-                <option value="cable">Cable</option>
-              </select>
-            </div>
+      <div class="form-section">
+        <span class="form-section-label">Ownership</span>
+        <div class="form-grid">
+          <div class="form-group"><label for="condition">Condition</label>
+            <select id="condition">
+              <option value="">&mdash;</option>
+              <option>New</option><option>Excellent</option><option>Good</option><option>Fair</option><option>Poor</option>
+            </select>
           </div>
+          <div class="form-group"><label for="purchaseDate">Purchase Date</label><input type="date" id="purchaseDate" /></div>
+          <div class="form-group"><label for="pricePaid">Price Paid ($)</label><input type="number" id="pricePaid" step="0.01" /></div>
         </div>
-
-        <div id="dynamicFields" class="form-section"></div>
-
-        <div class="form-section">
-          <div class="form-group form-group--full">
-            <label for="notes">Notes</label>
-            <textarea id="notes" rows="3" placeholder="Anything else worth remembering&hellip;"></textarea>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" id="cancelEdit" class="btn btn-ghost" hidden>Cancel</button>
-          <button type="submit" class="btn btn-primary" id="submitBtn">Add to Rack</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- PAIRING FINDER TAB -->
-    <section id="tab-pairings" class="tab-panel">
-      <div class="panel-header">
-        <div>
-          <h1>Pairing Finder</h1>
-          <p class="subtitle">Pick a piece of gear to see what in your rack works best with it.</p>
+        <div class="form-group form-group--full" style="margin-top:0.9rem;">
+          <label for="notes">Notes</label>
+          <textarea id="notes" rows="3" placeholder="Anything else worth remembering&hellip;"></textarea>
         </div>
       </div>
 
-      <div class="pairing-picker">
-        <label for="pairingBase">Show compatible gear for:</label>
-        <select id="pairingBase" class="select-input select-input--wide">
-          <option value="">Select an item&hellip;</option>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="gearCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="gearSubmitBtn">Add to Rack</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>HiFi Rack &mdash; proof of concept. All data lives in this browser's localStorage only; use Export JSON to back it up.</p>
+</footer>
+
+<script>
+/* ==========================================================================
+   HiFi Rack — single-file POC
+   Inventory + ad-hoc pairing analysis + saved signal-chain validation.
+   All state lives in localStorage. Nothing leaves the browser.
+   ========================================================================== */
+
+const STORAGE_KEY = 'hifirack.state.v1';
+
+/* -------------------------------------------------------------------------
+   Category schema
+   ------------------------------------------------------------------------- */
+
+const CONNECTORS = ['RCA','XLR','Optical','Coax','USB-B','USB-A','Speaker Terminals','Phono (MM)','Phono (MC)','Preamp Out','Power Amp In','Headphone 3.5mm','Headphone 6.35mm'];
+const DIGITAL_CONNECTORS = new Set(['Optical','Coax','USB-B','USB-A']);
+
+const CATEGORY_META = {
+  integrated_amp:   { label: 'Integrated Amp',  icon: '\u{1F39B}\u{FE0F}', tier: 2 },
+  preamp:           { label: 'Preamp',          icon: '\u{1F39A}\u{FE0F}', tier: 2 },
+  power_amp:        { label: 'Power Amp',       icon: '⚡',            tier: 3 },
+  streamer:         { label: 'Streamer',        icon: '\u{1F4E1}',         tier: 0 },
+  dac:              { label: 'DAC',             icon: '\u{1F50C}',         tier: 1 },
+  speakers:         { label: 'Speakers',        icon: '\u{1F50A}',         tier: 4 },
+  turntable:        { label: 'Turntable',       icon: '\u{1F4BF}',         tier: 0 },
+  phono_stage:      { label: 'Phono Stage',     icon: '\u{1F4FB}',         tier: 1 },
+  headphones:       { label: 'Headphones',      icon: '\u{1F3A7}',         tier: 4 },
+  cable:            { label: 'Cable',           icon: '\u{1F517}',         tier: -1 },
+  power_conditioner:{ label: 'Power Conditioner', icon: '\u{1F50B}',       tier: -1 },
+};
+
+const CATEGORY_FIELDS = {
+  integrated_amp: [
+    { key: 'powerWatts', label: 'Power Output (W/ch)', type: 'number', placeholder: '70' },
+    { key: 'powerImpedanceOhms', label: 'Rated Into (Ω)', type: 'number', placeholder: '8' },
+    { key: 'speakerImpedanceMin', label: 'Min Supported Speaker Load (Ω)', type: 'number', placeholder: '4' },
+    { key: 'speakerImpedanceMax', label: 'Max Supported Speaker Load (Ω)', type: 'number', placeholder: '16' },
+    { key: 'builtInDac', label: 'Built-in DAC', type: 'select', options: ['No','Yes'] },
+    { key: 'dacChipset', label: 'DAC Chipset', type: 'text' },
+    { key: 'hasPhono', label: 'Phono Input', type: 'select', options: ['No','MM','MC','MM/MC'] },
+    { key: 'preampOut', label: 'Preamp Out (for bi-amping)', type: 'select', options: ['No','Yes'] },
+    { key: 'headphoneOut', label: 'Headphone Output', type: 'select', options: ['No','Yes'] },
+    { key: 'inputs', label: 'Inputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'outputs', label: 'Outputs', type: 'multiselect', options: CONNECTORS },
+  ],
+  preamp: [
+    { key: 'builtInDac', label: 'Built-in DAC', type: 'select', options: ['No','Yes'] },
+    { key: 'dacChipset', label: 'DAC Chipset', type: 'text' },
+    { key: 'hasPhono', label: 'Phono Input', type: 'select', options: ['No','MM','MC','MM/MC'] },
+    { key: 'inputs', label: 'Inputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'outputs', label: 'Outputs (incl. Preamp Out)', type: 'multiselect', options: CONNECTORS },
+  ],
+  power_amp: [
+    { key: 'powerWatts', label: 'Power Output (W/ch)', type: 'number', placeholder: '100' },
+    { key: 'powerImpedanceOhms', label: 'Rated Into (Ω)', type: 'number', placeholder: '8' },
+    { key: 'speakerImpedanceMin', label: 'Min Supported Speaker Load (Ω)', type: 'number', placeholder: '4' },
+    { key: 'speakerImpedanceMax', label: 'Max Supported Speaker Load (Ω)', type: 'number', placeholder: '16' },
+    { key: 'channels', label: 'Channels', type: 'number', placeholder: '2' },
+    { key: 'inputs', label: 'Inputs (incl. Power Amp In)', type: 'multiselect', options: CONNECTORS },
+  ],
+  streamer: [
+    { key: 'outputs', label: 'Outputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'builtInDac', label: 'Built-in DAC', type: 'select', options: ['No','Yes'] },
+    { key: 'dacChipset', label: 'DAC Chipset', type: 'text' },
+    { key: 'roomCorrection', label: 'Room Correction', type: 'select', options: ['No','Yes'] },
+    { key: 'roomCorrectionType', label: 'Room Correction Type', type: 'text' },
+    { key: 'protocols', label: 'Streaming Protocols', type: 'multiselect', options: ['AirPlay 2','Chromecast','Roon Ready','BluOS','Spotify Connect','Tidal Connect','DLNA'] },
+    { key: 'maxResolution', label: 'Max Resolution', type: 'text', placeholder: 'e.g. 24-bit/192kHz, DSD256' },
+  ],
+  dac: [
+    { key: 'inputs', label: 'Inputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'outputs', label: 'Outputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'chipset', label: 'Chipset', type: 'text' },
+    { key: 'maxResolution', label: 'Max Resolution', type: 'text' },
+  ],
+  speakers: [
+    { key: 'impedanceOhms', label: 'Nominal Impedance (Ω)', type: 'number', placeholder: '8' },
+    { key: 'sensitivityDb', label: 'Sensitivity (dB)', type: 'number', placeholder: '88' },
+    { key: 'recommendedPowerMin', label: 'Recommended Power Min (W)', type: 'number', placeholder: '20' },
+    { key: 'recommendedPowerMax', label: 'Recommended Power Max (W)', type: 'number', placeholder: '150' },
+    { key: 'passiveOrActive', label: 'Type', type: 'select', options: ['Passive','Active'] },
+  ],
+  turntable: [
+    { key: 'cartridgeType', label: 'Cartridge Type', type: 'select', options: ['MM','MC'] },
+    { key: 'builtInPhonoPreamp', label: 'Built-in Phono Preamp', type: 'select', options: ['No','Yes'] },
+    { key: 'outputs', label: 'Outputs', type: 'multiselect', options: CONNECTORS },
+  ],
+  phono_stage: [
+    { key: 'cartridgeSupport', label: 'Cartridge Support', type: 'select', options: ['MM','MC','MM/MC'] },
+    { key: 'inputs', label: 'Inputs', type: 'multiselect', options: CONNECTORS },
+    { key: 'outputs', label: 'Outputs', type: 'multiselect', options: CONNECTORS },
+  ],
+  headphones: [
+    { key: 'impedanceOhms', label: 'Impedance (Ω)', type: 'number', placeholder: '32' },
+    { key: 'sensitivityDb', label: 'Sensitivity (dB)', type: 'number', placeholder: '100' },
+    { key: 'connector', label: 'Connector', type: 'select', options: ['3.5mm','6.35mm','XLR4 Balanced','USB'] },
+  ],
+  cable: [
+    { key: 'cableType', label: 'Cable Type', type: 'select', options: ['Speaker','Interconnect (RCA)','Interconnect (XLR)','Digital (Optical)','Digital (Coax)','USB','Phono','Power (IEC)'] },
+    { key: 'connectorType', label: 'Connector Standard', type: 'select', options: CONNECTORS },
+    { key: 'length', label: 'Length (m)', type: 'number', step: '0.1' },
+  ],
+  power_conditioner: [
+    { key: 'outlets', label: 'Number of Outlets', type: 'number' },
+    { key: 'filteringType', label: 'Filtering / Regeneration Type', type: 'text' },
+  ],
+};
+
+/* -------------------------------------------------------------------------
+   Storage
+   ------------------------------------------------------------------------- */
+
+function defaultState() {
+  const id = () => crypto.randomUUID();
+  const node = id(), technics = id(), yamaha = id();
+  return {
+    components: [
+      {
+        id: technics, category: 'integrated_amp', brand: 'Technics', model: 'SU-G700M2',
+        condition: 'Excellent', purchaseDate: '', pricePaid: null,
+        notes: 'Digital integrated amp (JENO Engine / LAPC). Specs below are approximate — verify exact figures against the Technics manual.',
+        specs: {
+          powerWatts: 70, powerImpedanceOhms: 8, speakerImpedanceMin: 4, speakerImpedanceMax: 16,
+          builtInDac: 'Yes', dacChipset: 'Technics proprietary multibit (LAPC)',
+          hasPhono: 'MM', preampOut: 'No', headphoneOut: 'Yes',
+          inputs: ['RCA','Optical','Coax','USB-B','Phono (MM)'],
+          outputs: ['Speaker Terminals','Headphone 6.35mm'],
+        },
+      },
+      {
+        id: yamaha, category: 'integrated_amp', brand: 'Yamaha', model: 'A-S701',
+        condition: 'Good', purchaseDate: '', pricePaid: null,
+        notes: 'Analog-only integrated amp with Pre Out / Main In for bi-amping or an external power amp. Specs approximate — verify against the Yamaha manual.',
+        specs: {
+          powerWatts: 90, powerImpedanceOhms: 8, speakerImpedanceMin: 4, speakerImpedanceMax: 16,
+          builtInDac: 'No', dacChipset: '',
+          hasPhono: 'MM', preampOut: 'Yes', headphoneOut: 'Yes',
+          inputs: ['RCA','Phono (MM)','Power Amp In'],
+          outputs: ['Speaker Terminals','Preamp Out','Headphone 6.35mm'],
+        },
+      },
+      {
+        id: node, category: 'streamer', brand: 'Bluesound', model: 'Node',
+        condition: 'Excellent', purchaseDate: '', pricePaid: null,
+        notes: 'Network streamer with onboard ESS Sabre DAC. Specs approximate — verify against Bluesound documentation for your specific generation.',
+        specs: {
+          outputs: ['RCA','Optical','Coax','USB-A'],
+          builtInDac: 'Yes', dacChipset: 'ESS Sabre',
+          roomCorrection: 'No', roomCorrectionType: '',
+          protocols: ['AirPlay 2','Chromecast','Roon Ready','BluOS','Spotify Connect','Tidal Connect'],
+          maxResolution: '24-bit / 192kHz (MQA capable)',
+        },
+      },
+    ],
+    chains: [
+      {
+        id: id(), name: 'Streaming Setup', notes: 'Bluesound Node feeding the Technics digitally so the Technics’ onboard DAC handles conversion.',
+        nodes: [node, technics],
+        links: [{ connectionType: 'Coax', cableComponentId: null }],
+      },
+    ],
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { console.warn('Could not read state', e); }
+  const seeded = defaultState();
+  saveState(seeded);
+  return seeded;
+}
+
+function saveState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+let state = loadState();
+
+function getComponent(id) { return state.components.find(c => c.id === id); }
+function displayName(item) { return item ? [item.brand, item.model].filter(Boolean).join(' ') || '(unnamed)' : '(deleted item)'; }
+
+/* -------------------------------------------------------------------------
+   Tabs
+   ------------------------------------------------------------------------- */
+
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+  if (tab === 'inventory') renderInventory();
+  if (tab === 'pairing') renderPairingTab();
+  if (tab === 'chains') renderChainsTab();
+}
+
+function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; }
+
+/* -------------------------------------------------------------------------
+   Add/Edit Gear modal
+   ------------------------------------------------------------------------- */
+
+const categorySelect = document.getElementById('category');
+Object.entries(CATEGORY_META).forEach(([key, meta]) => {
+  const opt = document.createElement('option');
+  opt.value = key; opt.textContent = meta.label;
+  categorySelect.appendChild(opt);
+});
+
+const gearModalBackdrop = document.getElementById('gearModalBackdrop');
+const gearForm = document.getElementById('gearForm');
+const dynamicFields = document.getElementById('dynamicFields');
+const gearModalTitle = document.getElementById('gearModalTitle');
+const gearSubmitBtn = document.getElementById('gearSubmitBtn');
+
+document.getElementById('addGearBtn').addEventListener('click', () => openGearModal());
+document.getElementById('emptyAddBtn').addEventListener('click', () => openGearModal());
+document.getElementById('gearModalClose').addEventListener('click', closeGearModal);
+document.getElementById('gearCancelBtn').addEventListener('click', closeGearModal);
+categorySelect.addEventListener('change', () => renderDynamicFields(categorySelect.value, {}));
+
+function openGearModal(item) {
+  gearForm.reset();
+  document.getElementById('itemId').value = item ? item.id : '';
+  gearModalTitle.textContent = item ? `Edit ${displayName(item)}` : 'Add Gear';
+  gearSubmitBtn.textContent = item ? 'Save Changes' : 'Add to Rack';
+  if (item) {
+    categorySelect.value = item.category;
+    document.getElementById('brand').value = item.brand || '';
+    document.getElementById('model').value = item.model || '';
+    document.getElementById('condition').value = item.condition || '';
+    document.getElementById('purchaseDate').value = item.purchaseDate || '';
+    document.getElementById('pricePaid').value = item.pricePaid ?? '';
+    document.getElementById('notes').value = item.notes || '';
+    renderDynamicFields(item.category, item.specs || {});
+  } else {
+    dynamicFields.innerHTML = '';
+  }
+  gearModalBackdrop.hidden = false;
+}
+function closeGearModal() { gearModalBackdrop.hidden = true; }
+gearModalBackdrop.addEventListener('click', (e) => { if (e.target === gearModalBackdrop) closeGearModal(); });
+
+function renderDynamicFields(category, values) {
+  dynamicFields.innerHTML = '';
+  const fields = CATEGORY_FIELDS[category];
+  if (!fields) return;
+  const section = document.createElement('div');
+  section.className = 'form-section';
+  section.innerHTML = `<span class="form-section-label">${escapeHtml(CATEGORY_META[category].label)} Specs</span>`;
+  const grid = document.createElement('div');
+  grid.className = 'form-grid';
+
+  fields.forEach(field => {
+    const group = document.createElement('div');
+    group.className = 'form-group';
+    const label = document.createElement('label');
+    label.textContent = field.label;
+    label.htmlFor = `f_${field.key}`;
+    group.appendChild(label);
+
+    if (field.type === 'select') {
+      const select = document.createElement('select');
+      select.id = `f_${field.key}`; select.dataset.key = field.key;
+      const blank = document.createElement('option'); blank.value = ''; blank.textContent = '—';
+      select.appendChild(blank);
+      field.options.forEach(opt => {
+        const o = document.createElement('option'); o.value = opt; o.textContent = opt;
+        select.appendChild(o);
+      });
+      if (values[field.key] !== undefined) select.value = values[field.key];
+      group.appendChild(select);
+    } else if (field.type === 'multiselect') {
+      const wrap = document.createElement('div');
+      wrap.className = 'chip-select'; wrap.dataset.key = field.key;
+      const selected = new Set(values[field.key] || []);
+      field.options.forEach(opt => {
+        const chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'chip'; chip.textContent = opt;
+        if (selected.has(opt)) chip.classList.add('chip--selected');
+        chip.addEventListener('click', () => chip.classList.toggle('chip--selected'));
+        wrap.appendChild(chip);
+      });
+      group.appendChild(wrap);
+    } else {
+      const input = document.createElement('input');
+      input.type = field.type; input.id = `f_${field.key}`; input.dataset.key = field.key;
+      if (field.step) input.step = field.step;
+      if (field.placeholder) input.placeholder = field.placeholder;
+      if (values[field.key] !== undefined && values[field.key] !== null) input.value = values[field.key];
+      group.appendChild(input);
+    }
+    grid.appendChild(group);
+  });
+  section.appendChild(grid);
+  dynamicFields.appendChild(section);
+}
+
+function collectDynamicValues(category) {
+  const fields = CATEGORY_FIELDS[category] || [];
+  const specs = {};
+  fields.forEach(field => {
+    if (field.type === 'multiselect') {
+      const wrap = dynamicFields.querySelector(`.chip-select[data-key="${field.key}"]`);
+      specs[field.key] = wrap ? [...wrap.querySelectorAll('.chip--selected')].map(c => c.textContent) : [];
+    } else if (field.type === 'number') {
+      const el = document.getElementById(`f_${field.key}`);
+      specs[field.key] = el && el.value !== '' ? parseFloat(el.value) : undefined;
+    } else {
+      const el = document.getElementById(`f_${field.key}`);
+      specs[field.key] = el ? el.value : undefined;
+    }
+  });
+  return specs;
+}
+
+gearForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('itemId').value || crypto.randomUUID();
+  const category = categorySelect.value;
+  const item = {
+    id, category,
+    brand: document.getElementById('brand').value.trim(),
+    model: document.getElementById('model').value.trim(),
+    condition: document.getElementById('condition').value,
+    purchaseDate: document.getElementById('purchaseDate').value,
+    pricePaid: document.getElementById('pricePaid').value ? parseFloat(document.getElementById('pricePaid').value) : null,
+    notes: document.getElementById('notes').value.trim(),
+    specs: collectDynamicValues(category),
+  };
+  const idx = state.components.findIndex(c => c.id === id);
+  if (idx >= 0) state.components[idx] = item; else state.components.push(item);
+  saveState(state);
+  closeGearModal();
+  renderInventory();
+});
+
+function deleteComponent(id) {
+  const item = getComponent(id);
+  if (!item) return;
+  const usedInChains = state.chains.filter(c => c.nodes.includes(id));
+  let msg = `Remove "${displayName(item)}" from your rack?`;
+  if (usedInChains.length) msg += `\n\nIt's used in ${usedInChains.length} saved chain(s) — those chains will be deleted too.`;
+  if (!confirm(msg)) return;
+  state.components = state.components.filter(c => c.id !== id);
+  state.chains = state.chains.filter(c => !c.nodes.includes(id));
+  saveState(state);
+  renderInventory();
+}
+
+/* -------------------------------------------------------------------------
+   Inventory rendering
+   ------------------------------------------------------------------------- */
+
+const inventoryGrid = document.getElementById('inventoryGrid');
+const inventoryEmpty = document.getElementById('inventoryEmpty');
+const filterCategory = document.getElementById('filterCategory');
+Object.entries(CATEGORY_META).forEach(([key, meta]) => {
+  const opt = document.createElement('option'); opt.value = key; opt.textContent = meta.label;
+  filterCategory.appendChild(opt);
+});
+filterCategory.addEventListener('change', renderInventory);
+
+function specSummary(item) {
+  const fields = CATEGORY_FIELDS[item.category] || [];
+  const parts = [];
+  fields.forEach(field => {
+    const val = item.specs ? item.specs[field.key] : undefined;
+    if (val === undefined || val === '' || val === null || (Array.isArray(val) && val.length === 0)) return;
+    const display = Array.isArray(val) ? val.join(', ') : val;
+    parts.push(`<span class="spec"><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(display)}</span>`);
+  });
+  return parts.join('');
+}
+
+function renderInventory() {
+  const filter = filterCategory.value;
+  const items = filter === 'all' ? state.components : state.components.filter(c => c.category === filter);
+  inventoryGrid.innerHTML = '';
+  inventoryEmpty.hidden = state.components.length !== 0;
+
+  items.forEach(item => {
+    const meta = CATEGORY_META[item.category];
+    const metaLine = [item.condition, item.purchaseDate, item.pricePaid != null ? `$${item.pricePaid}` : null].filter(Boolean).join(' • ');
+    const card = document.createElement('div');
+    card.className = 'gear-card';
+    card.innerHTML = `
+      <div class="gear-card-head">
+        <span class="gear-icon">${meta.icon}</span>
+        <div class="gear-title"><h3>${escapeHtml(displayName(item))}</h3>${metaLine ? `<span class="gear-brand">${escapeHtml(metaLine)}</span>` : ''}</div>
+        <span class="category-badge">${meta.label}</span>
+      </div>
+      <div class="gear-specs">${specSummary(item) || '<span class="spec spec--muted">No specs added</span>'}</div>
+      ${item.notes ? `<p class="gear-notes">${escapeHtml(item.notes)}</p>` : ''}
+      <div class="gear-card-actions">
+        <button class="btn btn-small btn-ghost" data-edit="${item.id}">Edit</button>
+        <button class="btn btn-small btn-danger" data-delete="${item.id}">Delete</button>
+      </div>`;
+    inventoryGrid.appendChild(card);
+  });
+  inventoryGrid.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openGearModal(getComponent(b.dataset.edit))));
+  inventoryGrid.querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', () => deleteComponent(b.dataset.delete)));
+}
+
+/* ==========================================================================
+   Compatibility engine
+   ========================================================================== */
+
+function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+function scoreToVerdict(score) {
+  if (score >= 85) return { key: 'great', label: 'Great Match' };
+  if (score >= 60) return { key: 'good', label: 'Good Match' };
+  if (score >= 35) return { key: 'caution', label: 'Use Caution' };
+  return { key: 'incompatible', label: 'Not Compatible' };
+}
+
+// Treats preamp-style line-level connectors as interchangeable for matching purposes.
+function connectorsCompatible(outConn, inConn) {
+  if (outConn === inConn) return true;
+  const lineOut = new Set(['Preamp Out', 'RCA', 'XLR']);
+  const lineIn = new Set(['Power Amp In', 'RCA', 'XLR']);
+  if (lineOut.has(outConn) && lineIn.has(inConn)) return true;
+  return false;
+}
+function connectorOverlap(outputs, inputs) {
+  return (outputs || []).filter(o => (inputs || []).some(i => connectorsCompatible(o, i)));
+}
+
+function pairAmpSpeaker(amp, speaker) {
+  const reasons = [];
+  let score = 100;
+  const a = amp.specs, s = speaker.specs;
+  if (s.impedanceOhms && a.speakerImpedanceMin && a.speakerImpedanceMax) {
+    if (s.impedanceOhms < a.speakerImpedanceMin) {
+      score -= 50;
+      reasons.push({ ok: false, text: `Speaker impedance (${s.impedanceOhms}Ω) is below the amp's minimum supported load (${a.speakerImpedanceMin}Ω) — risk of overheating or protection shutdown under load.` });
+    } else if (s.impedanceOhms > a.speakerImpedanceMax) {
+      score -= 15;
+      reasons.push({ ok: false, text: `Speaker impedance (${s.impedanceOhms}Ω) exceeds the amp's rated max (${a.speakerImpedanceMax}Ω) — should be safe, but you'll get less power than the amp's headline spec.` });
+    } else {
+      reasons.push({ ok: true, text: `Impedance match: ${s.impedanceOhms}Ω falls within the amp's supported ${a.speakerImpedanceMin}–${a.speakerImpedanceMax}Ω range.` });
+    }
+  } else {
+    reasons.push({ ok: null, text: 'Add speaker impedance and the amp\'s supported impedance range for an impedance check.' });
+  }
+  if (a.powerWatts && s.recommendedPowerMin && s.recommendedPowerMax) {
+    if (a.powerWatts < s.recommendedPowerMin * 0.5) {
+      score -= 35;
+      reasons.push({ ok: false, text: `Amp power (${a.powerWatts}W) is well under the speaker's recommended minimum (${s.recommendedPowerMin}W) — pushing it hard risks clipping, which can damage tweeters.` });
+    } else if (a.powerWatts > s.recommendedPowerMax * 2) {
+      score -= 10;
+      reasons.push({ ok: false, text: `Amp has a lot of headroom (${a.powerWatts}W vs ${s.recommendedPowerMax}W max recommended) — great dynamics, just don't slam the volume.` });
+    } else {
+      reasons.push({ ok: true, text: `Power match: ${a.powerWatts}W/channel fits the speaker's ${s.recommendedPowerMin}–${s.recommendedPowerMax}W recommended range.` });
+    }
+  } else {
+    reasons.push({ ok: null, text: 'Add amp power output and speaker recommended power range for a power check.' });
+  }
+  return { score: clamp(score, 0, 100), reasons, connectionType: 'Speaker Terminals', digital: false };
+}
+
+function pairTurntableAmp(tt, amp) {
+  const reasons = [];
+  let score = 100;
+  const t = tt.specs, a = amp.specs;
+  const needsPhono = t.builtInPhonoPreamp !== 'Yes';
+  let connectionType = 'RCA';
+  if (needsPhono) {
+    connectionType = t.cartridgeType === 'MC' ? 'Phono (MC)' : 'Phono (MM)';
+    const amphasPhono = amp.category === 'phono_stage' ? (a.cartridgeSupport || 'No') : (a.hasPhono || 'No');
+    if (!amphasPhono || amphasPhono === 'No') {
+      score -= 60;
+      reasons.push({ ok: false, text: `This turntable has no built-in phono preamp, and "${displayName(amp)}" has no phono input — you'll need a standalone phono stage between them.` });
+    } else if (t.cartridgeType && amphasPhono !== 'MM/MC' && amphasPhono !== t.cartridgeType) {
+      score -= 30;
+      reasons.push({ ok: false, text: `Cartridge is ${t.cartridgeType} but "${displayName(amp)}"'s phono stage is set up for ${amphasPhono} — gain/loading mismatch can cause low output or extra noise.` });
+    } else {
+      reasons.push({ ok: true, text: `Phono match: "${displayName(amp)}"'s ${amphasPhono} phono input matches the turntable's ${t.cartridgeType} cartridge.` });
+    }
+  } else {
+    reasons.push({ ok: true, text: `Turntable has a built-in phono preamp, so it outputs line-level signal — connects to any RCA line input.` });
+  }
+  return { score: clamp(score, 0, 100), reasons, connectionType, digital: false };
+}
+
+function pairHeadphones(amp, hp) {
+  const reasons = [];
+  let score = 100;
+  const a = amp.specs, h = hp.specs;
+  if (a.headphoneOut !== 'Yes') {
+    score -= 80;
+    reasons.push({ ok: false, text: `"${displayName(amp)}" has no headphone output listed — you'd need a separate headphone amp/DAC.` });
+  } else {
+    reasons.push({ ok: true, text: `"${displayName(amp)}" has a headphone output.` });
+    if (h.impedanceOhms >= 150) {
+      score -= 10;
+      reasons.push({ ok: false, text: `${h.impedanceOhms}Ω is fairly high impedance — check the amp's headphone out can swing enough voltage for full volume; a dedicated headphone amp may drive it better.` });
+    } else if (h.impedanceOhms && h.sensitivityDb && h.impedanceOhms <= 32 && h.sensitivityDb >= 100) {
+      reasons.push({ ok: true, text: `Easy to drive: low impedance (${h.impedanceOhms}Ω) and high sensitivity (${h.sensitivityDb}dB).` });
+    }
+  }
+  return { score: clamp(score, 0, 100), reasons, connectionType: h.connector || 'Headphone 3.5mm', digital: false };
+}
+
+function pairGenericConnector(from, to) {
+  const reasons = [];
+  const outputs = from.specs.outputs || [];
+  const inputs = to.specs.inputs || [];
+  const common = connectorOverlap(outputs, inputs);
+  let score;
+  let connectionType = common[0] || null;
+  if (outputs.length === 0 || inputs.length === 0) {
+    score = 50;
+    reasons.push({ ok: null, text: `Add connector specs on both items (Outputs on "${displayName(from)}", Inputs on "${displayName(to)}") for a real connection check.` });
+  } else if (common.length === 0) {
+    score = 15;
+    reasons.push({ ok: false, text: `No shared connector: "${displayName(from)}" outputs ${outputs.join(', ')}; "${displayName(to)}" accepts ${inputs.join(', ')}. You'd need an adapter or a different device.` });
+  } else {
+    score = 90;
+    reasons.push({ ok: true, text: `Can connect via ${common.join(' or ')}.` });
+  }
+  return { score, reasons, connectionType, digital: connectionType ? DIGITAL_CONNECTORS.has(connectionType) : false };
+}
+
+function withDacNote(base, from, to) {
+  if (!base.connectionType || !DIGITAL_CONNECTORS.has(base.connectionType)) return base;
+  const fromHasDac = from.specs.builtInDac === 'Yes' || from.category === 'dac';
+  const toHasDac = to.specs.builtInDac === 'Yes' || to.category === 'dac';
+  if (fromHasDac && toHasDac) {
+    base.reasons.push({
+      ok: false,
+      text: `Both "${displayName(from)}" and "${displayName(to)}" have their own DAC, but connected via ${base.connectionType} (digital) only "${displayName(to)}"'s DAC does the conversion — "${displayName(from)}"'s onboard DAC sits unused here. If you'd rather use "${displayName(from)}"'s DAC, connect via analog RCA/XLR instead.`,
+    });
+    base.dacUsed = to.id;
+    base.dacBypassed = from.id;
+  } else if (fromHasDac && !toHasDac) {
+    base.reasons.push({ ok: null, text: `"${displayName(from)}" has a DAC but is sending a digital signal to "${displayName(to)}" — that link won't work unless "${displayName(to)}" can also decode digital input.` });
+  } else if (!fromHasDac && toHasDac) {
+    base.reasons.push({ ok: true, text: `"${displayName(to)}"'s onboard DAC (${to.specs.dacChipset || 'chipset not specified'}) handles the digital-to-analog conversion for this link.` });
+    base.dacUsed = to.id;
+  }
+  return base;
+}
+
+// Returns null if there's no defined relationship between these two categories.
+function evaluateLink(from, to, forcedConnectionType) {
+  let result;
+  if ((from.category === 'integrated_amp' || from.category === 'power_amp') && to.category === 'speakers') {
+    result = pairAmpSpeaker(from, to);
+  } else if (from.category === 'turntable' && ['integrated_amp', 'preamp', 'phono_stage'].includes(to.category)) {
+    result = pairTurntableAmp(from, to);
+  } else if ((from.category === 'integrated_amp' || from.category === 'dac' || from.category === 'preamp') && to.category === 'headphones') {
+    result = pairHeadphones(from, to);
+  } else if (
+    ['streamer', 'dac', 'phono_stage', 'preamp', 'integrated_amp'].includes(from.category) &&
+    ['integrated_amp', 'preamp', 'power_amp', 'dac'].includes(to.category)
+  ) {
+    result = withDacNote(pairGenericConnector(from, to), from, to);
+  } else {
+    return null;
+  }
+  if (forcedConnectionType) {
+    result.connectionType = forcedConnectionType;
+    result.digital = DIGITAL_CONNECTORS.has(forcedConnectionType);
+  }
+  return result;
+}
+
+function cableCheckReason(from, to, connectionType, cableItem) {
+  if (!connectionType) return null;
+  if (cableItem) {
+    return { ok: true, text: `Using "${displayName(cableItem)}" for this link.` };
+  }
+  const cables = state.components.filter(c => c.category === 'cable' && c.specs.connectorType === connectionType);
+  if (cables.length) {
+    return { ok: null, text: `No cable assigned to this link yet, but you own ${cables.length} cable(s) that match (${connectionType}) — e.g. "${displayName(cables[0])}".` };
+  }
+  return { ok: false, text: `No ${connectionType} cable logged in your inventory for this link — you'll need one to actually make this connection.` };
+}
+
+/* -------------------------------------------------------------------------
+   Pairing Analysis tab (ad-hoc, auto-direction by category tier)
+   ------------------------------------------------------------------------- */
+
+const pairingChecklist = document.getElementById('pairingChecklist');
+const pairingBody = document.getElementById('pairingBody');
+const pairingEmpty = document.getElementById('pairingEmpty');
+const pairingResults = document.getElementById('pairingResults');
+
+function renderPairingTab() {
+  pairingEmpty.hidden = state.components.length >= 2;
+  pairingBody.hidden = state.components.length < 2;
+  pairingChecklist.innerHTML = '';
+  state.components.forEach(item => {
+    const meta = CATEGORY_META[item.category];
+    const label = document.createElement('label');
+    label.className = 'gear-checkbox';
+    label.innerHTML = `<input type="checkbox" value="${item.id}" /> ${meta.icon} ${escapeHtml(displayName(item))}`;
+    label.querySelector('input').addEventListener('change', (e) => label.classList.toggle('checked', e.target.checked));
+    pairingChecklist.appendChild(label);
+  });
+  pairingResults.innerHTML = '';
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', () => {
+  const ids = [...pairingChecklist.querySelectorAll('input:checked')].map(i => i.value);
+  pairingResults.innerHTML = '';
+  if (ids.length < 2) {
+    pairingResults.innerHTML = '<p class="muted">Select at least two items.</p>';
+    return;
+  }
+  const items = ids.map(getComponent);
+  const scored = [];
+  const uninvolved = [];
+
+  for (let i = 0; i < items.length; i++) {
+    for (let j = 0; j < items.length; j++) {
+      if (i === j) continue;
+      const a = items[i], b = items[j];
+      const tierA = CATEGORY_META[a.category].tier, tierB = CATEGORY_META[b.category].tier;
+      if (tierA < 0 || tierB < 0) continue;
+      if (tierA >= tierB) continue; // only evaluate lower-tier -> higher-tier direction once
+      const result = evaluateLink(a, b);
+      if (result) scored.push({ from: a, to: b, ...result, verdict: scoreToVerdict(result.score) });
+    }
+  }
+
+  const involvedIds = new Set();
+  scored.forEach(r => { involvedIds.add(r.from.id); involvedIds.add(r.to.id); });
+  items.forEach(it => { if (!involvedIds.has(it.id)) uninvolved.push(it); });
+
+  scored.sort((x, y) => y.score - x.score);
+
+  if (scored.length === 0) {
+    pairingResults.innerHTML = '<p class="muted">None of the selected items have a defined relationship (e.g. try selecting an amp + speaker, a turntable + amp, or a streamer + amp).</p>';
+  }
+
+  scored.forEach(r => {
+    const card = document.createElement('div');
+    card.className = `result-card verdict--${r.verdict.key}`;
+    const cableNote = r.connectionType ? cableCheckReason(r.from, r.to, r.connectionType, null) : null;
+    const allReasons = cableNote ? [...r.reasons, cableNote] : r.reasons;
+    card.innerHTML = `
+      <div class="result-head">
+        <div class="link-title">${CATEGORY_META[r.from.category].icon} ${escapeHtml(displayName(r.from))} <span class="arrow">&rarr;</span> ${CATEGORY_META[r.to.category].icon} ${escapeHtml(displayName(r.to))}
+          ${r.connectionType ? `<span class="category-badge">${escapeHtml(r.connectionType)}</span>` : ''}
+        </div>
+        <div class="verdict-badge verdict-badge--${r.verdict.key}">
+          <span>${r.verdict.label}</span>
+          <div class="score-bar"><div class="score-bar-fill" style="width:${r.score}%"></div></div>
+        </div>
+      </div>
+      <ul class="reasons-list">${allReasons.map(reasonLi).join('')}</ul>`;
+    pairingResults.appendChild(card);
+  });
+
+  if (uninvolved.length) {
+    const details = document.createElement('details');
+    details.className = 'unrelated-block';
+    details.innerHTML = `<summary>${uninvolved.length} item(s) with no defined relationship to the rest of the selection</summary>
+      <ul class="unrelated-list">${uninvolved.map(u => `<li>${CATEGORY_META[u.category].icon} ${escapeHtml(displayName(u))}</li>`).join('')}</ul>`;
+    pairingResults.appendChild(details);
+  }
+});
+
+function reasonLi(r) {
+  const cls = r.ok === true ? 'reason-ok' : r.ok === false ? 'reason-bad' : 'reason-neutral';
+  return `<li class="${cls}">${escapeHtml(r.text)}</li>`;
+}
+
+/* -------------------------------------------------------------------------
+   Signal Chains tab
+   ------------------------------------------------------------------------- */
+
+const chainBuilder = document.getElementById('chainBuilder');
+const chainList = document.getElementById('chainList');
+const chainsEmpty = document.getElementById('chainsEmpty');
+let builderState = null; // { id, name, notes, nodes: [componentId], links: [{connectionType, cableComponentId}] }
+let expandedChainId = null;
+
+document.getElementById('newChainBtn').addEventListener('click', () => {
+  builderState = { id: null, name: '', notes: '', nodes: [], links: [] };
+  renderChainBuilder();
+});
+
+function renderChainsTab() {
+  if (!builderState) chainBuilder.hidden = true;
+  chainsEmpty.hidden = state.chains.length !== 0;
+  chainList.innerHTML = '';
+  state.chains.forEach(chain => {
+    const card = document.createElement('div');
+    card.className = 'chain-card';
+    const pathHtml = chain.nodes.map(id => {
+      const c = getComponent(id);
+      return c ? `<span class="node-chip">${CATEGORY_META[c.category].icon} ${escapeHtml(displayName(c))}</span>` : `<span class="node-chip">(deleted)</span>`;
+    }).join('<span class="arrow">&rarr;</span>');
+    card.innerHTML = `
+      <div class="chain-card-head">
+        <div>
+          <h3>${escapeHtml(chain.name)}</h3>
+          ${chain.notes ? `<p class="muted" style="margin:0.2rem 0 0;font-size:0.85rem;">${escapeHtml(chain.notes)}</p>` : ''}
+        </div>
+        <div class="chain-card-actions">
+          <button class="btn btn-small btn-ghost" data-validate="${chain.id}">${expandedChainId === chain.id ? 'Hide' : 'Validate'}</button>
+          <button class="btn btn-small btn-ghost" data-edit-chain="${chain.id}">Edit</button>
+          <button class="btn btn-small btn-danger" data-delete-chain="${chain.id}">Delete</button>
+        </div>
+      </div>
+      <div class="chain-path">${pathHtml}</div>
+      <div class="chain-analysis" data-analysis="${chain.id}" ${expandedChainId === chain.id ? '' : 'hidden'}></div>
+    `;
+    chainList.appendChild(card);
+  });
+
+  chainList.querySelectorAll('[data-validate]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.validate;
+    expandedChainId = expandedChainId === id ? null : id;
+    renderChainsTab();
+    if (expandedChainId === id) {
+      const container = chainList.querySelector(`[data-analysis="${id}"]`);
+      renderChainAnalysis(container, state.chains.find(c => c.id === id));
+    }
+  }));
+  chainList.querySelectorAll('[data-edit-chain]').forEach(b => b.addEventListener('click', () => {
+    const chain = state.chains.find(c => c.id === b.dataset.editChain);
+    builderState = JSON.parse(JSON.stringify(chain));
+    renderChainBuilder();
+  }));
+  chainList.querySelectorAll('[data-delete-chain]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Delete this chain?')) return;
+    state.chains = state.chains.filter(c => c.id !== b.dataset.deleteChain);
+    saveState(state);
+    renderChainsTab();
+  }));
+
+  if (expandedChainId) {
+    const container = chainList.querySelector(`[data-analysis="${expandedChainId}"]`);
+    if (container) renderChainAnalysis(container, state.chains.find(c => c.id === expandedChainId));
+  }
+}
+
+function suggestedConnectionTypes(from, to) {
+  if (to.category === 'speakers') return ['Speaker Terminals'];
+  if (to.category === 'headphones') return [to.specs.connector || 'Headphone 3.5mm'];
+  if (from.category === 'turntable') {
+    if (from.specs.builtInPhonoPreamp === 'Yes') return ['RCA'];
+    return [from.specs.cartridgeType === 'MC' ? 'Phono (MC)' : 'Phono (MM)'];
+  }
+  const outputs = from.specs.outputs || [];
+  const inputs = to.specs.inputs || [];
+  const overlap = connectorOverlap(outputs, inputs);
+  if (overlap.length) return overlap;
+  return CONNECTORS; // no natural overlap (or missing data) — let the user force a choice
+}
+
+function renderChainBuilder() {
+  chainBuilder.hidden = false;
+  const b = builderState;
+  const nodeItems = b.nodes.map(getComponent);
+
+  let html = `
+    <h2>${b.id ? 'Edit Chain' : 'New Chain'}</h2>
+    <div class="form-grid">
+      <div class="form-group"><label>Chain Name</label><input type="text" id="chainName" value="${escapeHtml(b.name)}" placeholder="e.g. Living Room" /></div>
+      <div class="form-group form-group--full"><label>Notes</label><input type="text" id="chainNotes" value="${escapeHtml(b.notes)}" placeholder="optional" /></div>
+    </div>
+    <div class="node-list" id="nodeList"></div>
+    <div class="add-node-row">
+      <div class="form-group">
+        <label>Add Component</label>
+        <select id="addNodeSelect">
+          <option value="">Select a component&hellip;</option>
+          ${state.components.filter(c => CATEGORY_META[c.category].tier >= 0 || c.category === 'cable').map(c => `<option value="${c.id}">${CATEGORY_META[c.category].icon} ${escapeHtml(displayName(c))}</option>`).join('')}
         </select>
       </div>
+      <button class="btn btn-ghost" id="addNodeBtn" type="button">+ Add to Chain</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" id="cancelChainBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="saveChainBtn" type="button">Save Chain</button>
+    </div>
+  `;
+  chainBuilder.innerHTML = html;
 
-      <div id="pairingEmpty" class="empty-state">
-        <span class="empty-icon">&#128268;</span>
-        <h3>Add at least two items to check pairings</h3>
-        <p>Log your gear first, then come back here to see compatibility scores.</p>
-      </div>
+  const nodeListEl = document.getElementById('nodeList');
+  nodeListEl.innerHTML = '';
+  nodeItems.forEach((item, idx) => {
+    if (!item) return;
+    const meta = CATEGORY_META[item.category];
+    const row = document.createElement('div');
+    row.className = 'node-item';
+    row.innerHTML = `
+      <span class="gear-icon">${meta.icon}</span>
+      <div><div class="node-name">${escapeHtml(displayName(item))}</div><div class="node-cat">${meta.label}</div></div>
+      <div class="node-actions">
+        <button data-up="${idx}" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+        <button data-down="${idx}" ${idx === nodeItems.length - 1 ? 'disabled' : ''}>&darr;</button>
+        <button data-remove="${idx}">&times;</button>
+      </div>`;
+    nodeListEl.appendChild(row);
 
-      <div id="pairingResults" class="pairing-results" hidden></div>
-    </section>
+    if (idx < nodeItems.length - 1 && nodeItems[idx + 1]) {
+      const nextItem = nodeItems[idx + 1];
+      const link = b.links[idx] || { connectionType: '', cableComponentId: null };
+      const options = suggestedConnectionTypes(item, nextItem);
+      const noNaturalOverlap = (item.specs.outputs && item.specs.outputs.length && nextItem.specs.inputs && nextItem.specs.inputs.length && connectorOverlap(item.specs.outputs, nextItem.specs.inputs).length === 0 && nextItem.category !== 'speakers' && nextItem.category !== 'headphones' && item.category !== 'turntable');
+      const cableOptions = state.components.filter(c => c.category === 'cable');
+      const linkRow = document.createElement('div');
+      linkRow.className = 'link-editor';
+      linkRow.innerHTML = `
+        <span class="link-line">&#8618;</span>
+        <div class="link-editor-field">
+          <label>Connection</label>
+          <select data-link-conn="${idx}">
+            ${options.map(o => `<option value="${escapeHtml(o)}" ${link.connectionType === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="link-editor-field">
+          <label>Cable Used</label>
+          <select data-link-cable="${idx}">
+            <option value="">None logged</option>
+            ${cableOptions.map(c => `<option value="${c.id}" ${link.cableComponentId === c.id ? 'selected' : ''}>${escapeHtml(displayName(c))}${c.specs.connectorType ? ' (' + escapeHtml(c.specs.connectorType) + ')' : ''}</option>`).join('')}
+          </select>
+        </div>
+        ${noNaturalOverlap ? '<span class="warning-banner" style="margin:0;">No shared connector — adapter needed</span>' : ''}
+      `;
+      nodeListEl.appendChild(linkRow);
+      if (!link.connectionType && options.length) { b.links[idx] = { ...link, connectionType: options[0] }; }
+    }
+  });
 
-  </main>
+  nodeListEl.querySelectorAll('[data-up]').forEach(btn => btn.addEventListener('click', () => moveNode(+btn.dataset.up, -1)));
+  nodeListEl.querySelectorAll('[data-down]').forEach(btn => btn.addEventListener('click', () => moveNode(+btn.dataset.down, 1)));
+  nodeListEl.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => removeNode(+btn.dataset.remove)));
+  nodeListEl.querySelectorAll('[data-link-conn]').forEach(sel => sel.addEventListener('change', (e) => {
+    const idx = +sel.dataset.linkConn;
+    b.links[idx] = { ...(b.links[idx] || {}), connectionType: e.target.value };
+  }));
+  nodeListEl.querySelectorAll('[data-link-cable]').forEach(sel => sel.addEventListener('change', (e) => {
+    const idx = +sel.dataset.linkCable;
+    b.links[idx] = { ...(b.links[idx] || {}), cableComponentId: e.target.value || null };
+  }));
 
-  <footer class="footer">
-    <p>StereoStack &mdash; your gear, your rules. Data is stored locally in this browser only.</p>
-  </footer>
+  document.getElementById('chainName').addEventListener('input', (e) => { b.name = e.target.value; });
+  document.getElementById('chainNotes').addEventListener('input', (e) => { b.notes = e.target.value; });
+  document.getElementById('addNodeSelect').addEventListener('change', () => {}); // no-op, read on click
+  document.getElementById('addNodeBtn').addEventListener('click', () => {
+    const sel = document.getElementById('addNodeSelect');
+    if (!sel.value) return;
+    b.nodes.push(sel.value);
+    if (b.nodes.length > 1) b.links.push({ connectionType: '', cableComponentId: null });
+    renderChainBuilder();
+  });
+  document.getElementById('cancelChainBtn').addEventListener('click', () => { builderState = null; chainBuilder.hidden = true; chainBuilder.innerHTML = ''; });
+  document.getElementById('saveChainBtn').addEventListener('click', saveChain);
 
-  <script src="app.js"></script>
+  function moveNode(idx, dir) {
+    const j = idx + dir;
+    if (j < 0 || j >= b.nodes.length) return;
+    [b.nodes[idx], b.nodes[j]] = [b.nodes[j], b.nodes[idx]];
+    // links array is indexed by the position *before* the link; simplest safe approach is to reset link choices around the swap
+    b.links = b.nodes.length > 1 ? b.nodes.slice(0, -1).map(() => ({ connectionType: '', cableComponentId: null })) : [];
+    renderChainBuilder();
+  }
+  function removeNode(idx) {
+    b.nodes.splice(idx, 1);
+    b.links = b.nodes.length > 1 ? b.nodes.slice(0, -1).map(() => ({ connectionType: '', cableComponentId: null })) : [];
+    renderChainBuilder();
+  }
+}
+
+function saveChain() {
+  const b = builderState;
+  b.name = document.getElementById('chainName').value.trim() || 'Untitled Chain';
+  b.notes = document.getElementById('chainNotes').value.trim();
+  if (b.nodes.length < 2) { alert('Add at least two components to the chain.'); return; }
+  if (!b.id) b.id = crypto.randomUUID();
+  const idx = state.chains.findIndex(c => c.id === b.id);
+  if (idx >= 0) state.chains[idx] = b; else state.chains.push(b);
+  saveState(state);
+  builderState = null;
+  chainBuilder.hidden = true;
+  chainBuilder.innerHTML = '';
+  expandedChainId = b.id;
+  renderChainsTab();
+}
+
+/* Chain-level validation: per-link scoring + a DAC usage summary walked across the whole chain. */
+function renderChainAnalysis(container, chain) {
+  if (!container || !chain) return;
+  const nodeItems = chain.nodes.map(getComponent);
+  if (nodeItems.some(n => !n)) {
+    container.innerHTML = '<p class="muted">One or more components in this chain have been deleted.</p>';
+    return;
+  }
+
+  const linkResults = [];
+  const dacEvents = [];
+
+  for (let i = 0; i < nodeItems.length - 1; i++) {
+    const from = nodeItems[i], to = nodeItems[i + 1];
+    const link = chain.links[i] || {};
+    let result = evaluateLink(from, to, link.connectionType || undefined);
+    if (!result) result = pairGenericConnector(from, to);
+    if (link.connectionType) { result.connectionType = link.connectionType; result.digital = DIGITAL_CONNECTORS.has(link.connectionType); }
+
+    const cableItem = link.cableComponentId ? getComponent(link.cableComponentId) : null;
+    const cableNote = cableCheckReason(from, to, result.connectionType, cableItem);
+    if (cableNote && cableNote.ok === false) result.score = Math.min(result.score, 55);
+    const reasons = cableNote ? [...result.reasons, cableNote] : result.reasons;
+
+    linkResults.push({ from, to, ...result, reasons, verdict: scoreToVerdict(result.score) });
+
+    if (result.digital) {
+      const fromHasDac = from.specs.builtInDac === 'Yes' || from.category === 'dac';
+      const toHasDac = to.specs.builtInDac === 'Yes' || to.category === 'dac';
+      if (toHasDac) {
+        dacEvents.push({ active: to, bypassed: fromHasDac ? from : null });
+      }
+    } else if (from.specs.builtInDac === 'Yes' || from.category === 'dac') {
+      const toHasDac = to.specs.builtInDac === 'Yes' || to.category === 'dac';
+      dacEvents.push({ active: from, bypassed: null, unusedDownstream: toHasDac ? to : null });
+    }
+  }
+
+  let html = '';
+  if (dacEvents.length) {
+    html += '<div class="dac-summary"><h4>D/A Conversion Summary</h4><ul>';
+    dacEvents.forEach(ev => {
+      html += `<li><strong>${escapeHtml(displayName(ev.active))}</strong>'s DAC (${escapeHtml(ev.active.specs.dacChipset || 'chipset not specified')}) is doing the conversion in this chain.`;
+      if (ev.bypassed) html += ` "${escapeHtml(displayName(ev.bypassed))}" also has an onboard DAC that's sitting completely unused here — you're paying for two conversion stages but only benefiting from one.`;
+      if (ev.unusedDownstream) html += ` "${escapeHtml(displayName(ev.unusedDownstream))}" downstream also has a DAC that goes unused for this source since the signal already arrives as analog.`;
+      html += '</li>';
+    });
+    html += '</ul></div>';
+  }
+
+  linkResults.forEach(r => {
+    html += `
+      <div class="result-card verdict--${r.verdict.key}">
+        <div class="result-head">
+          <div class="link-title">${CATEGORY_META[r.from.category].icon} ${escapeHtml(displayName(r.from))} <span class="arrow">&rarr;</span> ${CATEGORY_META[r.to.category].icon} ${escapeHtml(displayName(r.to))}
+            ${r.connectionType ? `<span class="category-badge">${escapeHtml(r.connectionType)}</span>` : ''}
+          </div>
+          <div class="verdict-badge verdict-badge--${r.verdict.key}">
+            <span>${r.verdict.label}</span>
+            <div class="score-bar"><div class="score-bar-fill" style="width:${r.score}%"></div></div>
+          </div>
+        </div>
+        <ul class="reasons-list">${r.reasons.map(reasonLi).join('')}</ul>
+      </div>`;
+  });
+
+  const weakest = linkResults.reduce((min, r) => (r.score < min.score ? r : min), linkResults[0]);
+  if (weakest && weakest.verdict.key !== 'great') {
+    html += `<p class="muted">Weakest link: ${escapeHtml(displayName(weakest.from))} &rarr; ${escapeHtml(displayName(weakest.to))} (${weakest.verdict.label}).</p>`;
+  }
+
+  container.innerHTML = html;
+}
+
+/* -------------------------------------------------------------------------
+   Export / Import
+   ------------------------------------------------------------------------- */
+
+function downloadBlob(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  downloadBlob(JSON.stringify(state, null, 2), 'hifirack-backup.json', 'application/json');
+});
+
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const cols = ['id', 'category', 'brand', 'model', 'condition', 'purchaseDate', 'pricePaid', 'notes', 'specsJson'];
+  const rows = [cols.join(',')];
+  state.components.forEach(c => {
+    const vals = [c.id, c.category, c.brand, c.model, c.condition || '', c.purchaseDate || '', c.pricePaid ?? '', c.notes || '', JSON.stringify(c.specs || {})];
+    rows.push(vals.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+  });
+  downloadBlob(rows.join('\n'), 'hifirack-inventory.csv', 'text/csv');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (!imported.components || !Array.isArray(imported.components)) throw new Error('Missing "components" array');
+      state = { components: imported.components, chains: imported.chains || [] };
+      saveState(state);
+      renderInventory(); renderPairingTab(); renderChainsTab();
+      alert('Import complete.');
+    } catch (err) {
+      alert('Could not import that file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* -------------------------------------------------------------------------
+   Init
+   ------------------------------------------------------------------------- */
+
+renderInventory();
+renderPairingTab();
+renderChainsTab();
+</script>
 </body>
 </html>
